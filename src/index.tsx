@@ -1,40 +1,102 @@
-import { Form, ActionPanel, Action, showToast } from "@raycast/api";
+import { Form, ActionPanel, Action, showToast, getPreferenceValues, Toast, Grid, Clipboard, Icon } from "@raycast/api";
+import { useEffect, useState } from "react";
+import { retrieveBrand } from "./source";
+import { RetrieveBrandResponse } from "./source.types";
+import { homedir } from "os";
+import axios from "axios";
+import { writeFile } from "fs/promises";
+import { join } from "path";
+import { randomUUID } from "crypto";
+
+const DOWNLOADS_DIR = `${homedir()}/Downloads`;
 
 type Values = {
   textfield: string;
-  textarea: string;
-  datepicker: Date;
-  checkbox: boolean;
-  dropdown: string;
-  tokeneditor: string[];
 };
 
+interface Preferences {
+  bfApiKey: string;
+}
+
 export default function Command() {
-  function handleSubmit(values: Values) {
-    console.log(values);
-    showToast({ title: "Submitted form", message: "See logs for submitted values" });
+  const { bfApiKey } = getPreferenceValues<Preferences>();
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [resp, setResp] = useState<RetrieveBrandResponse | undefined>();
+
+  useEffect(() => {
+    if (error) {
+      showToast({
+        style: Toast.Style.Failure,
+        title: "Something went wrong",
+        message: error,
+      });
+    }
+  }, [error]);
+
+  async function handleSubmit(values: Values) {
+    setIsLoading(true);
+    try {
+      const data = await retrieveBrand(bfApiKey, values.textfield);
+
+      setResp(data);
+    } catch (err: any) {
+      setError(err.message);
+    }
+
+    setIsLoading(false);
   }
 
-  return (
+  async function saveToDownloads(imageUrl: string, extName: string) {
+    const filePath = join(DOWNLOADS_DIR, randomUUID() + "." + extName);
+    try {
+      const { data } = await axios.get(imageUrl, { responseType: "arraybuffer" });
+
+      await writeFile(filePath, data);
+      await Clipboard.copy(filePath);
+
+      showToast({
+        style: Toast.Style.Success,
+        title: `Saved To Downloads!`,
+      });
+    } catch (err: any) {
+      setError(err.message);
+    }
+  }
+
+  return resp == null ? (
     <Form
       actions={
         <ActionPanel>
           <Action.SubmitForm onSubmit={handleSubmit} />
         </ActionPanel>
       }
+      isLoading={isLoading}
     >
-      <Form.Description text="This form showcases all available form elements." />
-      <Form.TextField id="textfield" title="Text field" placeholder="Enter text" defaultValue="Raycast" />
-      <Form.TextArea id="textarea" title="Text area" placeholder="Enter multi-line text" />
-      <Form.Separator />
-      <Form.DatePicker id="datepicker" title="Date picker" />
-      <Form.Checkbox id="checkbox" title="Checkbox" label="Checkbox Label" storeValue />
-      <Form.Dropdown id="dropdown" title="Dropdown">
-        <Form.Dropdown.Item value="dropdown-item" title="Dropdown Item" />
-      </Form.Dropdown>
-      <Form.TagPicker id="tokeneditor" title="Tag picker">
-        <Form.TagPicker.Item value="tagpicker-item" title="Tag Picker Item" />
-      </Form.TagPicker>
+      <Form.Description text="This form accepts fields required to interact with brand fetch" />
+      <Form.TextField id="textfield" title="Brand Domain" placeholder="Enter text" defaultValue="brandfetch.com" />
     </Form>
+  ) : (
+    <Grid columns={5}>
+      {resp.logos?.flatMap((image, idx) =>
+        image.formats.map((format, index) => (
+          <Grid.Item
+            key={`${idx}-${index}`}
+            content={{ tooltip: format.format, source: format.src }}
+            actions={
+              <ActionPanel>
+                <Action.OpenInBrowser url={format.src} />
+                <Action.CopyToClipboard content={format.src} />
+                <Action
+                  title="Save to Downloads"
+                  onAction={() => saveToDownloads(format.src, format.format)}
+                  icon={Icon.Download}
+                />
+              </ActionPanel>
+            }
+          />
+        )),
+      )}
+    </Grid>
   );
 }

@@ -5,7 +5,6 @@
   "description": "Fetch Brand Images using the BrandFetch API",
   "icon": "command-icon.png",
   "author": "dilutedev",
-  "owner": "wanver_",
   "categories": [
     "Developer Tools"
   ],
@@ -15,11 +14,21 @@
       "name": "index",
       "title": "Brand Fetch",
       "description": "Fetch Images using BrandFetch API",
-      "mode": "view"
+      "mode": "view",
+      "preferences": [
+        {
+          "title": "BrandFetch API Key",
+          "name": "bfApiKey",
+          "description": "Key used to authenticate brand fetch api",
+          "type": "password",
+          "required": true
+        }
+      ]
     }
   ],
   "dependencies": {
-    "@raycast/api": "^1.69.0"
+    "@raycast/api": "^1.69.0",
+    "axios": "^1.6.7"
   },
   "devDependencies": {
     "@raycast/eslint-config": "^1.0.6",
