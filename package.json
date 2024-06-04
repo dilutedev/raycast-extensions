@@ -26,9 +26,9 @@
       ],
       "arguments": [
         {
-          "name": "domain",
+          "name": "query",
           "required": true,
-          "placeholder": "www.brandfetch.com",
+          "placeholder": "shopify",
           "type": "text"
         }
       ]
