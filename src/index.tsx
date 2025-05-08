@@ -185,18 +185,6 @@ function BrandView({ domain, bfApiKey }: { domain: string; bfApiKey: string }) {
 									content={data?.description || "description empty"}
 									shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
 								/>
-								<Action
-									title="Next"
-									key="Tab"
-									onAction={push}
-									shortcut={{ modifiers: [], key: "tab" }}
-								></Action>
-								<Action
-									title="Previous"
-									key="Tab"
-									onAction={pop}
-									shortcut={{ modifiers: ["shift"], key: "tab" }}
-								></Action>
 							</ActionPanel>
 						}
 					/>
